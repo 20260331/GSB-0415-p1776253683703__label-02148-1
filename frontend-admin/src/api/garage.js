@@ -24,13 +24,43 @@ function randomItem(arr) {
 }
 
 function generateCars(count = 50) {
+  // 加载车型参数，建立品牌+车型匹配映射
+  let vehicleParams = []
+  try {
+    vehicleParams = require('./vehicle').vehicleParams
+  } catch (e) {}
+  
+  const brandModelMatchMap = {}
+  vehicleParams.forEach(param => {
+    const key = `${param.brand}_${param.model}`.toLowerCase()
+    brandModelMatchMap[key] = param.id
+  })
+
   const cars = []
   for (let i = 1; i <= count; i++) {
     const brand = randomItem(brands)
+    const modelSuffix = [
+      'S 500 L',      // 奔驰 - 匹配参数库id:1
+      '7系 740Li',    // 宝马 - 匹配参数库id:2
+      'A8L 55 TFSI',  // 奥迪 - 匹配参数库id:3
+      'Cayenne',      // 保时捷 - 匹配参数库id:4
+      'F8 Tributo',   // 法拉利 - 匹配参数库id:6
+      'Urus',         // 兰博基尼 - 匹配参数库id:8
+      'Model S Plaid',// 特斯拉 - 匹配参数库id:5
+      'ES8',          // 蔚来 - 匹配参数库id:7
+      'L9',           // 理想 - 无匹配
+      'P7'            // 小鹏 - 无匹配
+    ][brands.indexOf(brand)]
+    const model = `${brand} ${modelSuffix}`
+    // 尝试匹配车型参数ID
+    const matchKey = `${brand}_${model}`.toLowerCase()
+    const vehicle_param_id = brandModelMatchMap[matchKey] || null
+
     cars.push({
       id: i,
+      vehicle_param_id,
       brand,
-      model: `${brand} ${['S级', 'E级', 'A6L', 'Cayenne', '488', 'Urus', 'Model S', 'ES8', 'L9', 'P7'][brands.indexOf(brand)]}`,
+      model,
       year: 2020 + Math.floor(Math.random() * 5),
       color: randomItem(colors),
       price: (Math.random() * 200 + 20).toFixed(2),
@@ -93,6 +123,56 @@ export function saveCar(car) {
         allCars.unshift(car)
       }
       resolve({ success: true })
+    }, 300)
+  })
+}
+
+/**
+ * 根据车型参数ID获取车型详情
+ * @param {number} param_id - 车型参数ID
+ * @returns {Promise<Object>} 车型详情对象
+ */
+export function get_vehicle_param_by_id(param_id) {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      const { vehicleParams } = require('./vehicle')
+      const param = vehicleParams.find(p => p.id === param_id)
+      resolve(param || null)
+    }, 200)
+  })
+}
+
+/**
+ * 获取所有车型参数列表
+ * @returns {Promise<Array>} 车型参数列表
+ */
+export function get_all_vehicle_params() {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      const { vehicleParams } = require('./vehicle')
+      resolve([...vehicleParams])
+    }, 200)
+  })
+}
+
+/**
+ * 当车型参数更新时，同步更新关联车辆的展示信息
+ * @param {Object} updated_param - 更新后的车型参数
+ * @returns {Promise<Object>} 更新结果
+ */
+export function sync_vehicle_param_changes(updated_param) {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      // 更新所有关联该车型的车辆信息
+      allCars.forEach(car => {
+        if (car.vehicle_param_id === updated_param.id) {
+          car.brand = updated_param.brand
+          car.model = updated_param.model
+          car.image = updated_param.image
+          car.price = updated_param.price
+        }
+      })
+      resolve({ success: true, updated_count: allCars.filter(c => c.vehicle_param_id === updated_param.id).length })
     }, 300)
   })
 }
