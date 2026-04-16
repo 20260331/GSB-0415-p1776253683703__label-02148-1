@@ -1,6 +1,5 @@
 <template>
   <div class="garage-page">
-    <!-- 搜索栏 -->
     <div class="page-card">
       <div class="search-bar">
         <el-input
@@ -22,7 +21,6 @@
       </div>
     </div>
 
-    <!-- 表格区域 -->
     <div class="page-card">
       <div class="table-toolbar">
         <h3>车辆列表</h3>
@@ -108,16 +106,39 @@
       </div>
     </div>
 
-    <!-- 新增/编辑弹窗 -->
     <el-dialog
       v-model="dialogVisible"
       :title="isEdit ? '编辑车辆' : '新增车辆'"
-      width="600px"
+      width="700px"
       top="5vh"
       destroy-on-close
     >
       <el-form ref="formRef" :model="form" :rules="formRules" label-width="90px">
-        <!-- 车辆封面上传 -->
+        <el-form-item label="选择车型">
+          <el-select
+            v-model="form.vehicle_param_id"
+            placeholder="选择已有车型（自动带出参数）"
+            style="width: 100%"
+            clearable
+            filterable
+            @change="handleVehicleParamSelect"
+          >
+            <el-option
+              v-for="param in vehicleParams"
+              :key="param.id"
+              :label="`${param.brand} ${param.model}`"
+              :value="param.id"
+            />
+          </el-select>
+          <div class="form-tip">
+            选择已有车型可自动带出品牌、车型名称和图片
+            <el-link type="primary" :underline="false" @click="goToVehicleParams">
+              <el-icon><Plus /></el-icon>
+              没有找到？去补录新车型
+            </el-link>
+          </div>
+        </el-form-item>
+
         <el-form-item label="车辆封面">
           <div class="cover-upload-area">
             <div v-if="form.image" class="cover-preview">
@@ -193,6 +214,22 @@
             </el-form-item>
           </el-col>
         </el-row>
+
+        <el-divider v-if="selectedVehicleParam" content-position="left">车型参数信息</el-divider>
+        <div v-if="selectedVehicleParam" class="vehicle-param-info">
+          <el-descriptions :column="2" border size="small">
+            <el-descriptions-item label="级别">{{ selectedVehicleParam.category }}</el-descriptions-item>
+            <el-descriptions-item label="官方指导价">{{ selectedVehicleParam.price }}</el-descriptions-item>
+            <el-descriptions-item label="发动机">{{ selectedVehicleParam.engine?.type }}</el-descriptions-item>
+            <el-descriptions-item label="最大功率">{{ selectedVehicleParam.engine?.power }}</el-descriptions-item>
+            <el-descriptions-item label="变速箱">{{ selectedVehicleParam.transmission }}</el-descriptions-item>
+            <el-descriptions-item label="驱动方式">{{ selectedVehicleParam.drivetrain }}</el-descriptions-item>
+            <el-descriptions-item label="长宽高">{{ selectedVehicleParam.dimensions?.length }}×{{ selectedVehicleParam.dimensions?.width }}×{{ selectedVehicleParam.dimensions?.height }}</el-descriptions-item>
+            <el-descriptions-item label="轴距">{{ selectedVehicleParam.dimensions?.wheelbase }}mm</el-descriptions-item>
+            <el-descriptions-item label="百公里加速">{{ selectedVehicleParam.acceleration }}</el-descriptions-item>
+            <el-descriptions-item label="最高车速">{{ selectedVehicleParam.topSpeed }}</el-descriptions-item>
+          </el-descriptions>
+        </div>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
@@ -203,10 +240,14 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, Plus, Picture, EditPen, Delete } from '@element-plus/icons-vue'
 import { getCarList, deleteCar, saveCar, brands, statuses, colors } from '@/api/garage'
+import { getAllVehicleParams, getVehicleParamById, onVehicleParamChange } from '@/api/vehicle'
+
+const router = useRouter()
 
 const loading = ref(false)
 const submitLoading = ref(false)
@@ -215,12 +256,14 @@ const isEdit = ref(false)
 const formRef = ref(null)
 const garageImageInput = ref(null)
 const tableData = ref([])
+const vehicleParams = ref([])
 
 const searchForm = reactive({ keyword: '', brand: '', status: '' })
 const pagination = reactive({ page: 1, pageSize: 10, total: 0 })
 
 const form = reactive({
   id: null,
+  vehicle_param_id: null,
   brand: '',
   model: '',
   year: 2024,
@@ -231,6 +274,8 @@ const form = reactive({
   master: '',
   image: '',
 })
+
+const selectedVehicleParam = ref(null)
 
 const formRules = {
   brand: [{ required: true, message: '请选择品牌', trigger: 'change' }],
@@ -261,6 +306,10 @@ async function fetchData() {
   }
 }
 
+async function loadVehicleParams() {
+  vehicleParams.value = await getAllVehicleParams()
+}
+
 function handleSearch() {
   pagination.page = 1
   fetchData()
@@ -273,13 +322,34 @@ function resetSearch() {
   handleSearch()
 }
 
-function openDialog(row) {
+async function handleVehicleParamSelect(vehicleParamId) {
+  if (!vehicleParamId) {
+    selectedVehicleParam.value = null
+    return
+  }
+  const param = await getVehicleParamById(vehicleParamId)
+  if (param) {
+    selectedVehicleParam.value = param
+    form.brand = param.brand
+    form.model = param.model
+    if (!form.image) {
+      form.image = param.image
+    }
+  }
+}
+
+async function openDialog(row) {
   isEdit.value = !!row
+  selectedVehicleParam.value = null
   if (row) {
     Object.assign(form, { ...row })
+    if (row.vehicle_param_id) {
+      const param = await getVehicleParamById(row.vehicle_param_id)
+      selectedVehicleParam.value = param
+    }
   } else {
     Object.assign(form, {
-      id: null, brand: '', model: '', year: 2024, color: '',
+      id: null, vehicle_param_id: null, brand: '', model: '', year: 2024, color: '',
       price: 0, mileage: 0, status: '在库', master: '', image: '',
     })
   }
@@ -335,7 +405,20 @@ function handleGarageImage(e) {
   e.target.value = ''
 }
 
-onMounted(() => fetchData())
+function goToVehicleParams() {
+  dialogVisible.value = false
+  router.push('/vehicle-params')
+}
+
+onVehicleParamChange(() => {
+  loadVehicleParams()
+  fetchData()
+})
+
+onMounted(() => {
+  fetchData()
+  loadVehicleParams()
+})
 </script>
 
 <style lang="scss" scoped>
@@ -404,6 +487,16 @@ onMounted(() => fetchData())
     margin-top: $spacing-md;
     padding-top: $spacing-md;
     border-top: 1px solid #ebeef5;
+  }
+
+  .form-tip {
+    font-size: 12px;
+    color: $text-secondary;
+    margin-top: 4px;
+  }
+
+  .vehicle-param-info {
+    margin-bottom: 16px;
   }
 
   .cover-upload-area {
