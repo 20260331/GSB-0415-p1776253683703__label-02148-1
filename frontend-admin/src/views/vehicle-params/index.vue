@@ -1,42 +1,40 @@
 <template>
   <div class="vehicle-params-page">
-    <!-- 搜索栏 -->
     <div class="page-card">
       <div class="search-bar">
         <el-input
-          v-model="searchForm.keyword"
+          v-model="search_form.keyword"
           placeholder="搜索车型/品牌"
           clearable
           style="width: 220px"
           :prefix-icon="Search"
-          @keyup.enter="handleSearch"
+          @keyup.enter="handle_search"
         />
-        <el-select v-model="searchForm.brand" placeholder="品牌" clearable style="width: 140px">
-          <el-option v-for="b in paramBrands" :key="b" :label="b" :value="b" />
+        <el-select v-model="search_form.brand" placeholder="品牌" clearable style="width: 140px">
+          <el-option v-for="b in param_brands" :key="b" :label="b" :value="b" />
         </el-select>
-        <el-select v-model="searchForm.category" placeholder="类型" clearable style="width: 120px">
+        <el-select v-model="search_form.category" placeholder="类型" clearable style="width: 120px">
           <el-option v-for="c in categories" :key="c" :label="c" :value="c" />
         </el-select>
-        <el-button type="primary" :icon="Search" @click="handleSearch">搜索</el-button>
-        <el-button :icon="Refresh" @click="resetSearch">重置</el-button>
+        <el-button type="primary" :icon="Search" @click="handle_search">搜索</el-button>
+        <el-button :icon="Refresh" @click="reset_search">重置</el-button>
         <div style="flex: 1"></div>
-        <el-button type="warning" :icon="ScaleToOriginal" :disabled="compareList.length < 2" @click="showCompare = true">
-          对比 ({{ compareList.length }})
+        <el-button type="warning" :icon="ScaleToOriginal" :disabled="compare_list.length < 2" @click="show_compare = true">
+          对比 ({{ compare_list.length }})
         </el-button>
-        <el-button type="primary" :icon="Plus" @click="openDialog()">新增车型</el-button>
+        <el-button type="primary" :icon="Plus" @click="open_dialog()">新增车型</el-button>
       </div>
     </div>
 
-    <!-- 车型卡片列表 -->
     <div v-loading="loading" class="cards-grid">
       <div
-        v-for="item in vehicleList"
+        v-for="item in vehicle_list"
         :key="item.id"
         class="vehicle-card"
-        :class="{ selected: isSelected(item.id) }"
+        :class="{ selected: is_selected(item.id) }"
       >
         <div class="card-check">
-          <el-checkbox :model-value="isSelected(item.id)" @change="toggleCompare(item)" />
+          <el-checkbox :model-value="is_selected(item.id)" @change="toggle_compare(item)" />
         </div>
         <div class="card-image">
           <el-image v-if="item.image" :src="item.image" fit="cover" lazy style="width: 100%; height: 180px">
@@ -79,28 +77,27 @@
             </div>
             <div class="spec-item">
               <span class="spec-label">最高时速</span>
-              <span class="spec-value">{{ item.topSpeed || '--' }}</span>
+              <span class="spec-value">{{ item.top_speed || '--' }}</span>
             </div>
           </div>
           <div class="card-actions">
-            <el-button type="primary" text size="small" @click="openDetail(item)">详情</el-button>
-            <el-button type="primary" text size="small" @click="openDialog(item)">编辑</el-button>
-            <el-button type="danger" text size="small" @click="handleDelete(item)">删除</el-button>
+            <el-button type="primary" text size="small" @click="open_detail(item)">详情</el-button>
+            <el-button type="primary" text size="small" @click="open_dialog(item)">编辑</el-button>
+            <el-button type="danger" text size="small" @click="handle_delete(item)">删除</el-button>
           </div>
         </div>
       </div>
     </div>
 
-    <div v-if="vehicleList.length === 0 && !loading" class="empty-state">
+    <div v-if="vehicle_list.length === 0 && !loading" class="empty-state">
       <el-empty description="暂无车型数据" />
     </div>
 
-    <!-- 参数对比弹窗 -->
-    <el-dialog v-model="showCompare" title="车型参数对比" width="900px" top="5vh" destroy-on-close>
-      <el-table :data="compareTableData" border stripe max-height="450">
+    <el-dialog v-model="show_compare" title="车型参数对比" width="900px" top="5vh" destroy-on-close>
+      <el-table :data="compare_table_data" border stripe max-height="450">
         <el-table-column prop="param" label="参数项" width="140" fixed />
         <el-table-column
-          v-for="car in compareList"
+          v-for="car in compare_list"
           :key="car.id"
           :label="`${car.brand} ${car.model}`"
           min-width="180"
@@ -112,81 +109,78 @@
         </el-table-column>
       </el-table>
       <template #footer>
-        <el-button @click="showCompare = false">关闭</el-button>
-        <el-button type="danger" @click="compareList = []; showCompare = false">清空对比</el-button>
+        <el-button @click="show_compare = false">关闭</el-button>
+        <el-button type="danger" @click="compare_list = []; show_compare = false">清空对比</el-button>
       </template>
     </el-dialog>
 
-    <!-- 详情弹窗 -->
-    <el-dialog v-model="showDetail" title="车型详情" width="750px" top="5vh" destroy-on-close class="detail-dialog">
-      <div v-if="detailItem" class="detail-content">
+    <el-dialog v-model="show_detail" title="车型详情" width="750px" top="5vh" destroy-on-close class="detail-dialog">
+      <div v-if="detail_item" class="detail-content">
         <div class="detail-header">
           <div class="detail-image">
-            <el-image v-if="detailItem.image" :src="detailItem.image" fit="cover" style="width: 100%; height: 100%; border-radius: 8px" />
+            <el-image v-if="detail_item.image" :src="detail_item.image" fit="cover" style="width: 100%; height: 100%; border-radius: 8px" />
             <div v-else class="detail-img-empty">
               <el-icon :size="48"><Picture /></el-icon>
               <span>暂无图片</span>
             </div>
           </div>
           <div class="detail-info">
-            <h2>{{ detailItem.brand || '--' }} {{ detailItem.model || '--' }}</h2>
-            <el-tag effect="plain" style="margin-bottom: 12px;width: 100px">{{ detailItem.category || '--' }}</el-tag>
-            <div class="detail-price">{{ detailItem.price || '暂无报价' }}</div>
+            <h2>{{ detail_item.brand || '--' }} {{ detail_item.model || '--' }}</h2>
+            <el-tag effect="plain" style="margin-bottom: 12px;width: 100px">{{ detail_item.category || '--' }}</el-tag>
+            <div class="detail-price">{{ detail_item.price || '暂无报价' }}</div>
             <div class="detail-highlights">
               <div class="highlight-item">
                 <span class="hl-label">百公里加速</span>
-                <span class="hl-value">{{ detailItem.acceleration || '--' }}</span>
+                <span class="hl-value">{{ detail_item.acceleration || '--' }}</span>
               </div>
               <div class="highlight-item">
                 <span class="hl-label">最高时速</span>
-                <span class="hl-value">{{ detailItem.topSpeed || '--' }}</span>
+                <span class="hl-value">{{ detail_item.top_speed || '--' }}</span>
               </div>
               <div class="highlight-item">
                 <span class="hl-label">驱动方式</span>
-                <span class="hl-value">{{ detailItem.drivetrain || '--' }}</span>
+                <span class="hl-value">{{ detail_item.drivetrain || '--' }}</span>
               </div>
             </div>
           </div>
         </div>
         <el-divider />
         <el-descriptions :column="2" border size="default" title="详细参数" class="detail-descriptions">
-          <el-descriptions-item label="发动机">{{ detailItem.engine?.type || '--' }}</el-descriptions-item>
-          <el-descriptions-item label="马力">{{ detailItem.engine?.power || '--' }}</el-descriptions-item>
-          <el-descriptions-item label="扭矩">{{ detailItem.engine?.torque || '--' }}</el-descriptions-item>
-          <el-descriptions-item label="排量">{{ detailItem.engine?.displacement || '--' }}</el-descriptions-item>
-          <el-descriptions-item label="变速箱">{{ detailItem.transmission || '--' }}</el-descriptions-item>
-          <el-descriptions-item label="驱动方式">{{ detailItem.drivetrain || '--' }}</el-descriptions-item>
-          <el-descriptions-item label="长(mm)">{{ detailItem.dimensions?.length || '--' }}</el-descriptions-item>
-          <el-descriptions-item label="宽(mm)">{{ detailItem.dimensions?.width || '--' }}</el-descriptions-item>
-          <el-descriptions-item label="高(mm)">{{ detailItem.dimensions?.height || '--' }}</el-descriptions-item>
-          <el-descriptions-item label="轴距(mm)">{{ detailItem.dimensions?.wheelbase || '--' }}</el-descriptions-item>
-          <el-descriptions-item label="整备质量(kg)">{{ detailItem.weight || '--' }}</el-descriptions-item>
-          <el-descriptions-item label="油耗">{{ detailItem.fuelConsumption || '--' }}</el-descriptions-item>
-          <el-descriptions-item label="百公里加速">{{ detailItem.acceleration || '--' }}</el-descriptions-item>
-          <el-descriptions-item label="最高时速">{{ detailItem.topSpeed || '--' }}</el-descriptions-item>
-          <el-descriptions-item label="指导价" :span="2">{{ detailItem.price || '暂无报价' }}</el-descriptions-item>
+          <el-descriptions-item label="发动机">{{ detail_item.engine?.type || '--' }}</el-descriptions-item>
+          <el-descriptions-item label="马力">{{ detail_item.engine?.power || '--' }}</el-descriptions-item>
+          <el-descriptions-item label="扭矩">{{ detail_item.engine?.torque || '--' }}</el-descriptions-item>
+          <el-descriptions-item label="排量">{{ detail_item.engine?.displacement || '--' }}</el-descriptions-item>
+          <el-descriptions-item label="变速箱">{{ detail_item.transmission || '--' }}</el-descriptions-item>
+          <el-descriptions-item label="驱动方式">{{ detail_item.drivetrain || '--' }}</el-descriptions-item>
+          <el-descriptions-item label="长(mm)">{{ detail_item.dimensions?.length || '--' }}</el-descriptions-item>
+          <el-descriptions-item label="宽(mm)">{{ detail_item.dimensions?.width || '--' }}</el-descriptions-item>
+          <el-descriptions-item label="高(mm)">{{ detail_item.dimensions?.height || '--' }}</el-descriptions-item>
+          <el-descriptions-item label="轴距(mm)">{{ detail_item.dimensions?.wheelbase || '--' }}</el-descriptions-item>
+          <el-descriptions-item label="整备质量(kg)">{{ detail_item.weight || '--' }}</el-descriptions-item>
+          <el-descriptions-item label="油耗">{{ detail_item.fuel_consumption || '--' }}</el-descriptions-item>
+          <el-descriptions-item label="百公里加速">{{ detail_item.acceleration || '--' }}</el-descriptions-item>
+          <el-descriptions-item label="最高时速">{{ detail_item.top_speed || '--' }}</el-descriptions-item>
+          <el-descriptions-item label="指导价" :span="2">{{ detail_item.price || '暂无报价' }}</el-descriptions-item>
         </el-descriptions>
       </div>
     </el-dialog>
 
-    <!-- 新增/编辑弹窗 -->
-    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑车型' : '新增车型'" width="700px" top="5vh" destroy-on-close>
-      <el-form ref="formRef" :model="form" :rules="formRules" label-width="100px">
-        <!-- 车辆封面上传 -->
+    <el-dialog v-model="dialog_visible" :title="is_edit ? '编辑车型' : '新增车型'" width="700px" top="5vh" destroy-on-close>
+      <el-form ref="form_ref" :model="form" :rules="form_rules" label-width="100px">
         <el-form-item label="车辆封面" prop="image">
           <div class="cover-upload-area">
             <div v-if="form.image" class="cover-preview">
               <el-image :src="form.image" fit="cover" style="width: 100%; height: 100%; border-radius: 6px" />
               <div class="cover-mask">
-                <el-button type="primary" size="small" circle :icon="EditPen" @click="triggerImageInput('vehicle')" />
+                <el-button type="primary" size="small" circle :icon="EditPen" @click="trigger_image_input('vehicle')" />
                 <el-button type="danger" size="small" circle :icon="Delete" @click="form.image = ''" />
               </div>
             </div>
-            <div v-else class="cover-placeholder" @click="triggerImageInput('vehicle')">
+            <div v-else class="cover-placeholder" @click="trigger_image_input('vehicle')">
               <el-icon :size="32"><Plus /></el-icon>
               <span>上传封面图</span>
             </div>
-            <input ref="vehicleImageInput" type="file" accept="image/*" style="display: none" @change="(e) => handleImageSelect(e, 'vehicle')" />
+            <input ref="vehicle_image_input" type="file" accept="image/*" style="display: none" @change="(e) => handle_image_select(e, 'vehicle')" />
             <div class="cover-tip">
               <span>支持 jpg/png 格式，建议尺寸 640×400</span>
               <el-input v-model="form.image" placeholder="或直接输入图片URL" size="small" style="margin-top: 8px" clearable />
@@ -198,7 +192,7 @@
           <el-col :span="12">
             <el-form-item label="品牌" prop="brand">
               <el-select v-model="form.brand" placeholder="选择品牌" style="width: 100%">
-                <el-option v-for="b in paramBrands" :key="b" :label="b" :value="b" />
+                <el-option v-for="b in param_brands" :key="b" :label="b" :value="b" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -261,8 +255,8 @@
         </el-row>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitLoading" @click="handleSubmit">确定</el-button>
+        <el-button @click="dialog_visible = false">取消</el-button>
+        <el-button type="primary" :loading="submit_loading" @click="handle_submit">确定</el-button>
       </template>
     </el-dialog>
   </div>
@@ -273,28 +267,28 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, Plus, Picture, ScaleToOriginal, EditPen, Delete } from '@element-plus/icons-vue'
 import {
-  getVehicleParams,
-  saveVehicleParam,
-  deleteVehicleParam,
+  get_vehicle_params,
+  save_vehicle_param,
+  delete_vehicle_param,
   categories,
-  paramBrands,
+  param_brands,
 } from '@/api/vehicle'
 
 const loading = ref(false)
-const submitLoading = ref(false)
-const dialogVisible = ref(false)
-const showCompare = ref(false)
-const showDetail = ref(false)
-const isEdit = ref(false)
-const formRef = ref(null)
-const vehicleImageInput = ref(null)
-const vehicleList = ref([])
-const compareList = ref([])
-const detailItem = ref(null)
+const submit_loading = ref(false)
+const dialog_visible = ref(false)
+const show_compare = ref(false)
+const show_detail = ref(false)
+const is_edit = ref(false)
+const form_ref = ref(null)
+const vehicle_image_input = ref(null)
+const vehicle_list = ref([])
+const compare_list = ref([])
+const detail_item = ref(null)
 
-const searchForm = reactive({ keyword: '', brand: '', category: '' })
+const search_form = reactive({ keyword: '', brand: '', category: '' })
 
-const defaultForm = () => ({
+const default_form = () => ({
   id: null,
   brand: '',
   model: '',
@@ -306,38 +300,38 @@ const defaultForm = () => ({
   drivetrain: '',
   dimensions: { length: 0, width: 0, height: 0, wheelbase: 0 },
   weight: 0,
-  fuelConsumption: '',
+  fuel_consumption: '',
   acceleration: '',
-  topSpeed: '',
+  top_speed: '',
 })
 
-const form = reactive(defaultForm())
+const form = reactive(default_form())
 
-const formRules = {
+const form_rules = {
   brand: [{ required: true, message: '请选择品牌', trigger: 'change' }],
   model: [{ required: true, message: '请输入车型', trigger: 'blur' }],
   category: [{ required: true, message: '请选择类型', trigger: 'change' }],
 }
 
-function isSelected(id) {
-  return compareList.value.some((c) => c.id === id)
+function is_selected(id) {
+  return compare_list.value.some((c) => c.id === id)
 }
 
-function toggleCompare(item) {
-  const idx = compareList.value.findIndex((c) => c.id === item.id)
+function toggle_compare(item) {
+  const idx = compare_list.value.findIndex((c) => c.id === item.id)
   if (idx > -1) {
-    compareList.value.splice(idx, 1)
+    compare_list.value.splice(idx, 1)
   } else {
-    if (compareList.value.length >= 4) {
+    if (compare_list.value.length >= 4) {
       ElMessage.warning('最多对比4款车型')
       return
     }
-    compareList.value.push(item)
+    compare_list.value.push(item)
   }
 }
 
-const compareTableData = computed(() => {
-  if (compareList.value.length < 2) return []
+const compare_table_data = computed(() => {
+  if (compare_list.value.length < 2) return []
   const params = [
     { param: '类型', key: (c) => c.category },
     { param: '发动机', key: (c) => c.engine.type },
@@ -351,91 +345,97 @@ const compareTableData = computed(() => {
     { param: '高(mm)', key: (c) => c.dimensions.height },
     { param: '轴距(mm)', key: (c) => c.dimensions.wheelbase },
     { param: '整备质量(kg)', key: (c) => c.weight },
-    { param: '油耗', key: (c) => c.fuelConsumption },
+    { param: '油耗', key: (c) => c.fuel_consumption },
     { param: '百公里加速', key: (c) => c.acceleration },
-    { param: '最高时速', key: (c) => c.topSpeed },
+    { param: '最高时速', key: (c) => c.top_speed },
     { param: '指导价', key: (c) => c.price },
   ]
   return params.map((p) => {
     const row = { param: p.param }
-    compareList.value.forEach((car) => {
+    compare_list.value.forEach((car) => {
       row[car.id] = p.key(car)
     })
     return row
   })
 })
 
-async function fetchData() {
+async function fetch_data() {
   loading.value = true
   try {
-    const res = await getVehicleParams(searchForm)
-    vehicleList.value = res.list
+    const res = await get_vehicle_params(search_form)
+    vehicle_list.value = res.list || res
+  } catch (error) {
+    ElMessage.error('加载数据失败')
   } finally {
     loading.value = false
   }
 }
 
-function handleSearch() {
-  fetchData()
+function handle_search() {
+  fetch_data()
 }
 
-function resetSearch() {
-  searchForm.keyword = ''
-  searchForm.brand = ''
-  searchForm.category = ''
-  fetchData()
+function reset_search() {
+  search_form.keyword = ''
+  search_form.brand = ''
+  search_form.category = ''
+  fetch_data()
 }
 
-function openDetail(item) {
-  detailItem.value = item
-  showDetail.value = true
+function open_detail(item) {
+  detail_item.value = item
+  show_detail.value = true
 }
 
-function openDialog(row) {
-  isEdit.value = !!row
+function open_dialog(row) {
+  is_edit.value = !!row
   if (row) {
     Object.assign(form, JSON.parse(JSON.stringify(row)))
   } else {
-    Object.assign(form, defaultForm())
+    Object.assign(form, default_form())
   }
-  dialogVisible.value = true
+  dialog_visible.value = true
 }
 
-async function handleSubmit() {
-  const valid = await formRef.value.validate().catch(() => false)
+async function handle_submit() {
+  const valid = await form_ref.value.validate().catch(() => false)
   if (!valid) return
 
-  submitLoading.value = true
+  submit_loading.value = true
   try {
-    await saveVehicleParam({ ...form, engine: { ...form.engine }, dimensions: { ...form.dimensions } })
-    ElMessage.success(isEdit.value ? '编辑成功' : '新增成功')
-    dialogVisible.value = false
-    fetchData()
-  } catch {
+    await save_vehicle_param({ ...form, engine: { ...form.engine }, dimensions: { ...form.dimensions } })
+    ElMessage.success(is_edit.value ? '编辑成功' : '新增成功')
+    dialog_visible.value = false
+    fetch_data()
+  } catch (error) {
     ElMessage.error('操作失败')
   } finally {
-    submitLoading.value = false
+    submit_loading.value = false
   }
 }
 
-function handleDelete(item) {
+function handle_delete(item) {
   ElMessageBox.confirm(`确定删除 ${item.brand} ${item.model} 吗？`, '删除确认', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
   }).then(async () => {
-    await deleteVehicleParam(item.id)
-    ElMessage.success('删除成功')
-    compareList.value = compareList.value.filter((c) => c.id !== item.id)
-    fetchData()
-  }).catch(() => {})
+    try {
+      await delete_vehicle_param(item.id)
+      ElMessage.success('删除成功')
+      compare_list.value = compare_list.value.filter((c) => c.id !== item.id)
+      fetch_data()
+    } catch (error) {
+      ElMessage.error('删除失败')
+    }
+  })
 }
 
-function triggerImageInput(type) {
-  if (type === 'vehicle') vehicleImageInput.value?.click()
+function trigger_image_input(type) {
+  if (type === 'vehicle') vehicle_image_input.value?.click()
 }
 
-function handleImageSelect(e, type) {
+function handle_image_select(e, type) {
   const file = e.target.files?.[0]
   if (!file) return
   if (!file.type.startsWith('image/')) {
@@ -455,7 +455,7 @@ function handleImageSelect(e, type) {
   e.target.value = ''
 }
 
-onMounted(() => fetchData())
+onMounted(() => fetch_data())
 </script>
 
 <style lang="scss" scoped>
@@ -662,108 +662,96 @@ onMounted(() => fetchData())
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 8px;
       cursor: pointer;
-      color: $text-secondary;
-      font-size: 13px;
+      color: $text-placeholder;
       transition: all 0.25s;
       flex-shrink: 0;
 
       &:hover {
         border-color: $--color-primary;
         color: $--color-primary;
+        background: #f5f7fa;
       }
     }
 
     .cover-tip {
-      flex: 1;
       font-size: 12px;
       color: $text-secondary;
-      line-height: 1.6;
-    }
-  }
-
-  .detail-content {
-    h2 {
-      font-size: 22px;
-      color: $text-primary;
-      margin: 0 0 8px 0;
-    }
-
-    .detail-header {
-      display: flex;
-      gap: 24px;
-    }
-
-    .detail-image {
-      width: 280px;
-      height: 200px;
-      flex-shrink: 0;
-      border-radius: 8px;
-      overflow: hidden;
-      border: 1px solid #ebeef5;
-    }
-
-    .detail-img-empty {
-      width: 100%;
-      height: 100%;
-      background: linear-gradient(135deg, #f0f2f5 0%, #e8eaed 100%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      color: $text-placeholder;
-      font-size: 14px;
-    }
-
-    .detail-info {
       flex: 1;
-      display: flex;
-      flex-direction: column;
     }
+  }
 
-    .detail-descriptions {
-      :deep(.el-descriptions__label) {
-        width: 105px;
-        min-width: 105px;
-      }
-    }
-
-    .detail-price {
-      font-size: 24px;
-      font-weight: 700;
-      color: $--color-danger;
-      margin-bottom: 16px;
-    }
-
-    .detail-highlights {
-      display: flex;
-      gap: 20px;
-      padding: 12px 16px;
-      background: #f8f9fb;
-      border-radius: $radius-sm;
-
-      .highlight-item {
+  .detail-dialog {
+    .detail-content {
+      .detail-header {
         display: flex;
-        flex-direction: column;
-        gap: 4px;
+        gap: $spacing-md;
 
-        .hl-label {
-          font-size: 12px;
-          color: $text-secondary;
+        .detail-image {
+          width: 320px;
+          height: 200px;
+          flex-shrink: 0;
+          border-radius: 8px;
+          overflow: hidden;
+
+          .detail-img-empty {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #f0f2f5 0%, #e8eaed 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            color: $text-placeholder;
+          }
         }
 
-        .hl-value {
-          font-size: 15px;
-          font-weight: 600;
-          color: $--color-primary;
+        .detail-info {
+          flex: 1;
+
+          h2 {
+            margin: 0 0 8px 0;
+            font-size: 24px;
+            font-weight: 600;
+          }
+
+          .detail-price {
+            font-size: 28px;
+            font-weight: 700;
+            color: $--color-danger;
+            margin-bottom: 16px;
+          }
+
+          .detail-highlights {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: $spacing-sm;
+
+            .highlight-item {
+              text-align: center;
+              padding: $spacing-sm;
+              background: #f5f7fa;
+              border-radius: $radius-sm;
+
+              .hl-label {
+                display: block;
+                font-size: 12px;
+                color: $text-secondary;
+                margin-bottom: 4px;
+              }
+
+              .hl-value {
+                font-size: 16px;
+                font-weight: 600;
+                color: $text-primary;
+              }
+            }
+          }
         }
       }
     }
   }
-}
-.el-divider--horizontal {
-  margin: 10px 0;
 }
 </style>

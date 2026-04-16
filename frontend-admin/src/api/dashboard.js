@@ -1,30 +1,36 @@
 // 首页看板 — 数据全部从 garage / vehicle mock 中派生
-import { allCars } from './garage'
-import { vehicleParams } from './vehicle'
+import { all_cars } from './garage'
+import { vehicle_params } from './vehicle'
 
-/** 统计卡片：车辆总数、车型数、品牌数、在库车辆 */
-export function getDashboardStats() {
+/**
+ * 获取统计卡片数据
+ * @returns {Promise<{ total_cars: number, total_models: number, total_brands: number, in_stock_cars: number, total_masters: number }>} 统计数据
+ */
+export function get_dashboard_stats() {
   return new Promise((resolve) => {
     setTimeout(() => {
-      const inStock = allCars.filter((c) => c.status === '在库').length
-      const masters = [...new Set(allCars.map((c) => c.master))].length
+      const in_stock = all_cars.filter((c) => c.status === '在库').length
+      const masters = [...new Set(all_cars.map((c) => c.master))].length
       resolve({
-        totalCars: allCars.length,
-        totalModels: vehicleParams.length,
-        totalBrands: [...new Set(allCars.map((c) => c.brand))].length,
-        inStockCars: inStock,
-        totalMasters: masters,
+        total_cars: all_cars.length,
+        total_models: vehicle_params.length,
+        total_brands: [...new Set(all_cars.map((c) => c.brand))].length,
+        in_stock_cars: in_stock,
+        total_masters: masters,
       })
     }, 300)
   })
 }
 
-/** 品牌分布（饼图）— 按 garage 实际数据统计 */
-export function getBrandDistribution() {
+/**
+ * 获取品牌分布（饼图）
+ * @returns {Promise<Array<{ name: string, value: number }>>} 品牌分布数据
+ */
+export function get_brand_distribution() {
   return new Promise((resolve) => {
     setTimeout(() => {
       const map = {}
-      allCars.forEach((c) => {
+      all_cars.forEach((c) => {
         map[c.brand] = (map[c.brand] || 0) + 1
       })
       const data = Object.entries(map)
@@ -35,12 +41,15 @@ export function getBrandDistribution() {
   })
 }
 
-/** 状态分布（饼图）— 按 garage 实际数据统计 */
-export function getStatusDistribution() {
+/**
+ * 获取状态分布（饼图）
+ * @returns {Promise<Array<{ name: string, value: number }>>} 状态分布数据
+ */
+export function get_status_distribution() {
   return new Promise((resolve) => {
     setTimeout(() => {
       const map = {}
-      allCars.forEach((c) => {
+      all_cars.forEach((c) => {
         map[c.status] = (map[c.status] || 0) + 1
       })
       resolve(Object.entries(map).map(([name, value]) => ({ name, value })))
@@ -48,22 +57,28 @@ export function getStatusDistribution() {
   })
 }
 
-/** 最近入库车辆 — 取 garage 最新 6 条 */
-export function getRecentCars() {
+/**
+ * 获取最近入库车辆
+ * @returns {Promise<Array>} 最近入库的6辆车
+ */
+export function get_recent_cars() {
   return new Promise((resolve) => {
     setTimeout(() => {
-      const sorted = [...allCars].sort((a, b) => b.createTime.localeCompare(a.createTime))
+      const sorted = [...all_cars].sort((a, b) => b.create_time.localeCompare(a.create_time))
       resolve(sorted.slice(0, 6))
     }, 300)
   })
 }
 
-/** 大师排行 — 按管理车辆数排序，从 garage 实际数据聚合 */
-export function getTopMasters() {
+/**
+ * 获取大师排行
+ * @returns {Promise<Array<{ name: string, cars: number, brands: number }>>} 大师排行数据（前5名）
+ */
+export function get_top_masters() {
   return new Promise((resolve) => {
     setTimeout(() => {
       const map = {}
-      allCars.forEach((c) => {
+      all_cars.forEach((c) => {
         if (!map[c.master]) map[c.master] = { name: c.master, cars: 0, brands: new Set() }
         map[c.master].cars++
         map[c.master].brands.add(c.brand)

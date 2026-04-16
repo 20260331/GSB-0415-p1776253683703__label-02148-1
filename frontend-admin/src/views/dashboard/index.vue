@@ -52,7 +52,7 @@
           <div class="car-card-model" :title="car.model">{{ car.model }}</div>
           <el-tag :type="statusType(car.status)" size="small" class="car-card-status">{{ car.status }}</el-tag>
           <div class="car-card-meta">负责：{{ car.master }}</div>
-          <div class="car-card-time">入库：{{ car.createTime }}</div>
+          <div class="car-card-time">入库：{{ car.create_time }}</div>
         </div>
       </div>
     </div>
@@ -63,10 +63,10 @@
 import { ref, onMounted, onUnmounted, nextTick } from 'vue'
 import * as echarts from 'echarts'
 import {
-  getDashboardStats,
-  getBrandDistribution,
-  getStatusDistribution,
-  getRecentCars,
+  get_dashboard_stats,
+  get_brand_distribution,
+  get_status_distribution,
+  get_recent_cars,
 } from '@/api/dashboard'
 
 const pieChartRef = ref(null)
@@ -111,17 +111,17 @@ function handleResize() {
 
 onMounted(async () => {
   const [stats, brandData, statusData, cars] = await Promise.all([
-    getDashboardStats(),
-    getBrandDistribution(),
-    getStatusDistribution(),
-    getRecentCars(),
+    get_dashboard_stats(),
+    get_brand_distribution(),
+    get_status_distribution(),
+    get_recent_cars(),
   ])
 
   statCards.value = [
-    { label: '车辆总数', value: stats.totalCars, icon: 'Van', color: '#409eff', bg: 'rgba(64,158,255,0.1)' },
-    { label: '车型数量', value: stats.totalModels, icon: 'Setting', color: '#67c23a', bg: 'rgba(103,194,58,0.1)' },
-    { label: '品牌数量', value: stats.totalBrands, icon: 'Collection', color: '#e6a23c', bg: 'rgba(230,162,60,0.1)' },
-    { label: '在库车辆', value: stats.inStockCars, icon: 'Box', color: '#f56c6c', bg: 'rgba(245,108,108,0.1)' },
+    { label: '车辆总数', value: stats.total_cars, icon: 'Van', color: '#409eff', bg: 'rgba(64,158,255,0.1)' },
+    { label: '车型数量', value: stats.total_models, icon: 'Setting', color: '#67c23a', bg: 'rgba(103,194,58,0.1)' },
+    { label: '品牌数量', value: stats.total_brands, icon: 'Collection', color: '#e6a23c', bg: 'rgba(230,162,60,0.1)' },
+    { label: '在库车辆', value: stats.in_stock_cars, icon: 'Box', color: '#f56c6c', bg: 'rgba(245,108,108,0.1)' },
   ]
 
   recentCars.value = cars

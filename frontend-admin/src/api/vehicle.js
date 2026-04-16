@@ -1,7 +1,4 @@
-// Mock 数据 — 车型参数
-
-// 品牌固定图片映射（汽车主题）
-const brandImageMap = {
+const brand_image_map = {
   '奔驰': 'https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?w=320&h=200&fit=crop',
   '宝马': 'https://images.unsplash.com/photo-1555215695-3004980ad54e?w=320&h=200&fit=crop',
   '奥迪': 'https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?w=320&h=200&fit=crop',
@@ -12,9 +9,9 @@ const brandImageMap = {
   '兰博基尼': 'https://images.unsplash.com/photo-1544636331-e26879cd4d9b?w=320&h=200&fit=crop',
 }
 
-const defaultVehicleImage = 'https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=320&h=200&fit=crop'
+const default_vehicle_image = 'https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=320&h=200&fit=crop'
 
-const vehicleParams = [
+const vehicle_params = [
   {
     id: 1,
     brand: '奔驰',
@@ -26,9 +23,9 @@ const vehicleParams = [
     drivetrain: '后驱',
     dimensions: { length: 5289, width: 1921, height: 1503, wheelbase: 3216 },
     weight: 2075,
-    fuelConsumption: '8.2L/100km',
+    fuel_consumption: '8.2L/100km',
     acceleration: '5.2s',
-    topSpeed: '250km/h',
+    top_speed: '250km/h',
     price: '146.80万',
   },
   {
@@ -42,9 +39,9 @@ const vehicleParams = [
     drivetrain: '后驱',
     dimensions: { length: 5391, width: 1950, height: 1548, wheelbase: 3215 },
     weight: 2100,
-    fuelConsumption: '8.6L/100km',
+    fuel_consumption: '8.6L/100km',
     acceleration: '5.3s',
-    topSpeed: '250km/h',
+    top_speed: '250km/h',
     price: '136.80万',
   },
   {
@@ -58,9 +55,9 @@ const vehicleParams = [
     drivetrain: '四驱',
     dimensions: { length: 5322, width: 1945, height: 1485, wheelbase: 3128 },
     weight: 2060,
-    fuelConsumption: '8.5L/100km',
+    fuel_consumption: '8.5L/100km',
     acceleration: '5.6s',
-    topSpeed: '250km/h',
+    top_speed: '250km/h',
     price: '119.80万',
   },
   {
@@ -74,9 +71,9 @@ const vehicleParams = [
     drivetrain: '四驱',
     dimensions: { length: 4926, width: 1983, height: 1673, wheelbase: 2895 },
     weight: 2030,
-    fuelConsumption: '9.2L/100km',
+    fuel_consumption: '9.2L/100km',
     acceleration: '5.9s',
-    topSpeed: '248km/h',
+    top_speed: '248km/h',
     price: '91.30万',
   },
   {
@@ -90,9 +87,9 @@ const vehicleParams = [
     drivetrain: '四驱',
     dimensions: { length: 4970, width: 1964, height: 1445, wheelbase: 2960 },
     weight: 2162,
-    fuelConsumption: '纯电',
+    fuel_consumption: '纯电',
     acceleration: '2.1s',
-    topSpeed: '322km/h',
+    top_speed: '322km/h',
     price: '89.99万',
   },
   {
@@ -106,9 +103,9 @@ const vehicleParams = [
     drivetrain: '后驱',
     dimensions: { length: 4611, width: 1979, height: 1206, wheelbase: 2650 },
     weight: 1435,
-    fuelConsumption: '14.4L/100km',
+    fuel_consumption: '14.4L/100km',
     acceleration: '2.9s',
-    topSpeed: '340km/h',
+    top_speed: '340km/h',
     price: '298.80万',
   },
   {
@@ -122,9 +119,9 @@ const vehicleParams = [
     drivetrain: '四驱',
     dimensions: { length: 5099, width: 1989, height: 1750, wheelbase: 3070 },
     weight: 2495,
-    fuelConsumption: '纯电',
+    fuel_consumption: '纯电',
     acceleration: '4.1s',
-    topSpeed: '200km/h',
+    top_speed: '200km/h',
     price: '52.80万',
   },
   {
@@ -138,17 +135,25 @@ const vehicleParams = [
     drivetrain: '四驱',
     dimensions: { length: 5112, width: 2016, height: 1638, wheelbase: 3003 },
     weight: 2200,
-    fuelConsumption: '12.7L/100km',
+    fuel_consumption: '12.7L/100km',
     acceleration: '3.6s',
-    topSpeed: '305km/h',
+    top_speed: '305km/h',
     price: '294.00万',
   },
 ]
 
-export function getVehicleParams({ keyword = '', category = '', brand = '' } = {}) {
+/**
+ * 获取车型参数列表
+ * @param {Object} params - 查询参数
+ * @param {string} [params.keyword=''] - 搜索关键词
+ * @param {string} [params.category=''] - 车型分类
+ * @param {string} [params.brand=''] - 品牌
+ * @returns {Promise<{ list: Array, total: number }>} 车型参数列表
+ */
+export function get_vehicle_params({ keyword = '', category = '', brand = '' } = {}) {
   return new Promise((resolve) => {
     setTimeout(() => {
-      let filtered = [...vehicleParams]
+      let filtered = [...vehicle_params]
       if (keyword) {
         filtered = filtered.filter((v) => v.model.includes(keyword) || v.brand.includes(keyword))
       }
@@ -163,31 +168,129 @@ export function getVehicleParams({ keyword = '', category = '', brand = '' } = {
   })
 }
 
-export function saveVehicleParam(param) {
+/**
+ * 根据ID获取车型参数
+ * @param {number} id - 车型参数ID
+ * @returns {Promise<Object|null>} 车型参数
+ */
+export function get_vehicle_param_by_id(id) {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      const vehicle = vehicle_params.find((v) => v.id === id)
+      resolve(vehicle || null)
+    }, 200)
+  })
+}
+
+/**
+ * 保存车型参数（新增或更新）
+ * @param {Object} param - 车型参数
+ * @param {number} [param.id] - 车型参数ID（更新时需要）
+ * @param {string} param.brand - 品牌
+ * @param {string} param.model - 车型
+ * @param {string} param.category - 分类
+ * @param {string} param.image - 图片URL
+ * @param {Object} param.engine - 发动机信息
+ * @param {string} param.transmission - 变速箱
+ * @param {string} param.drivetrain - 驱动方式
+ * @param {Object} param.dimensions - 尺寸
+ * @param {number} param.weight - 重量(kg)
+ * @param {string} param.fuel_consumption - 油耗
+ * @param {string} param.acceleration - 百公里加速
+ * @param {string} param.top_speed - 最高时速
+ * @param {string} param.price - 价格
+ * @returns {Promise<{ success: boolean, data: Object }>} 保存结果
+ */
+export function save_vehicle_param(param) {
   return new Promise((resolve) => {
     setTimeout(() => {
       if (param.id) {
-        const idx = vehicleParams.findIndex((v) => v.id === param.id)
-        if (idx > -1) Object.assign(vehicleParams[idx], param)
+        const idx = vehicle_params.findIndex((v) => v.id === param.id)
+        if (idx > -1) Object.assign(vehicle_params[idx], param)
       } else {
-        param.id = vehicleParams.length + 1
-        vehicleParams.unshift(param)
+        param.id = vehicle_params.length + 1
+        vehicle_params.unshift(param)
       }
+      resolve({ success: true, data: param })
+    }, 300)
+  })
+}
+
+/**
+ * 删除车型参数
+ * @param {number} id - 车型参数ID
+ * @returns {Promise<{ success: boolean }>} 删除结果
+ */
+export function delete_vehicle_param(id) {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      const idx = vehicle_params.findIndex((v) => v.id === id)
+      if (idx > -1) vehicle_params.splice(idx, 1)
       resolve({ success: true })
     }, 300)
   })
 }
 
-export function deleteVehicleParam(id) {
+/**
+ * 获取车型选项列表（用于下拉选择）
+ * @param {Object} params - 查询参数
+ * @param {string} [params.brand=''] - 品牌筛选
+ * @returns {Promise<Array<{ value: number, label: string, brand: string, model: string, category: string, image: string, price: string }>>} 车型选项列表
+ */
+export function get_vehicle_options({ brand = '' } = {}) {
   return new Promise((resolve) => {
     setTimeout(() => {
-      const idx = vehicleParams.findIndex((v) => v.id === id)
-      if (idx > -1) vehicleParams.splice(idx, 1)
-      resolve({ success: true })
-    }, 300)
+      let filtered = [...vehicle_params]
+      if (brand) {
+        filtered = filtered.filter((v) => v.brand === brand)
+      }
+      const options = filtered.map(v => ({
+        value: v.id,
+        label: `${v.brand} ${v.model}`,
+        brand: v.brand,
+        model: v.model,
+        category: v.category,
+        image: v.image,
+        price: v.price,
+      }))
+      resolve(options)
+    }, 200)
+  })
+}
+
+/**
+ * 获取车型参数详情
+ * @param {number} id - 车型参数ID
+ * @returns {Promise<Object|null>} 车型参数详情
+ */
+export function get_vehicle_param_detail(id) {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      const vehicle = vehicle_params.find((v) => v.id === id)
+      if (!vehicle) {
+        resolve(null)
+        return
+      }
+      resolve({
+        id: vehicle.id,
+        brand: vehicle.brand,
+        model: vehicle.model,
+        category: vehicle.category,
+        image: vehicle.image,
+        price: vehicle.price,
+        engine: { ...vehicle.engine },
+        transmission: vehicle.transmission,
+        drivetrain: vehicle.drivetrain,
+        dimensions: { ...vehicle.dimensions },
+        weight: vehicle.weight,
+        fuel_consumption: vehicle.fuel_consumption,
+        acceleration: vehicle.acceleration,
+        top_speed: vehicle.top_speed,
+      })
+    }, 200)
   })
 }
 
 export const categories = ['轿车', 'SUV', '跑车', 'MPV', '皮卡']
-export const paramBrands = ['奔驰', '宝马', '奥迪', '保时捷', '法拉利', '兰博基尼', '特斯拉', '蔚来', '理想', '小鹏']
-export { vehicleParams }
+export const param_brands = ['奔驰', '宝马', '奥迪', '保时捷', '法拉利', '兰博基尼', '特斯拉', '蔚来', '理想', '小鹏']
+export { vehicle_params }
