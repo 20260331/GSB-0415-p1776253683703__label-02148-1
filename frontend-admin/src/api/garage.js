@@ -1,9 +1,9 @@
-// Mock 数据 — 大师车库
+import { onVehicleParamChange, getVehicleParamById } from './vehicle'
+
 const brands = ['奔驰', '宝马', '奥迪', '保时捷', '法拉利', '兰博基尼', '特斯拉', '蔚来', '理想', '小鹏']
 const statuses = ['在库', '已售', '维修中', '预订中']
 const colors = ['极地白', '曜石黑', '火山红', '天际蓝', '星光银', '墨绿', '香槟金']
 
-// 每个品牌对应一张固定的汽车主题图片
 const brandImages = {
   '奔驰': 'https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?w=320&h=200&fit=crop',
   '宝马': 'https://images.unsplash.com/photo-1555215695-3004980ad54e?w=320&h=200&fit=crop',
@@ -25,12 +25,26 @@ function randomItem(arr) {
 
 function generateCars(count = 50) {
   const cars = []
+  const modelMapping = {
+    '奔驰': { model: 'S 500 L', vehicleParamId: 1 },
+    '宝马': { model: '7系 740Li', vehicleParamId: 2 },
+    '奥迪': { model: 'A8L 55 TFSI', vehicleParamId: 3 },
+    '保时捷': { model: 'Cayenne', vehicleParamId: 4 },
+    '法拉利': { model: 'F8 Tributo', vehicleParamId: 6 },
+    '兰博基尼': { model: 'Urus', vehicleParamId: 8 },
+    '特斯拉': { model: 'Model S Plaid', vehicleParamId: 5 },
+    '蔚来': { model: 'ES8', vehicleParamId: 7 },
+    '理想': { model: 'L9', vehicleParamId: null },
+    '小鹏': { model: 'P7', vehicleParamId: null },
+  }
   for (let i = 1; i <= count; i++) {
     const brand = randomItem(brands)
+    const mapping = modelMapping[brand] || { model: '未知车型', vehicleParamId: null }
     cars.push({
       id: i,
       brand,
-      model: `${brand} ${['S级', 'E级', 'A6L', 'Cayenne', '488', 'Urus', 'Model S', 'ES8', 'L9', 'P7'][brands.indexOf(brand)]}`,
+      model: mapping.model,
+      vehicle_param_id: mapping.vehicleParamId,
       year: 2020 + Math.floor(Math.random() * 5),
       color: randomItem(colors),
       price: (Math.random() * 200 + 20).toFixed(2),
@@ -45,6 +59,16 @@ function generateCars(count = 50) {
 }
 
 const allCars = generateCars(50)
+
+onVehicleParamChange((updatedParam) => {
+  allCars.forEach((car) => {
+    if (car.vehicle_param_id === updatedParam.id) {
+      car.brand = updatedParam.brand
+      car.model = updatedParam.model
+      car.image = updatedParam.image
+    }
+  })
+})
 
 export function getCarList({ page = 1, pageSize = 10, keyword = '', status = '', brand = '' } = {}) {
   return new Promise((resolve) => {
@@ -61,13 +85,30 @@ export function getCarList({ page = 1, pageSize = 10, keyword = '', status = '',
       if (brand) {
         filtered = filtered.filter((c) => c.brand === brand)
       }
-      // 与首页「最近入库」一致：按入库时间降序，最新在前
       filtered.sort((a, b) => (b.createTime || '').localeCompare(a.createTime || ''))
       const total = filtered.length
       const start = (page - 1) * pageSize
       const list = filtered.slice(start, start + pageSize)
       resolve({ list, total, page, pageSize })
     }, 400)
+  })
+}
+
+export function getCarById(id) {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      const car = allCars.find((c) => c.id === id)
+      resolve(car || null)
+    }, 100)
+  })
+}
+
+export function getCarsByVehicleParamId(vehicleParamId) {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      const cars = allCars.filter((c) => c.vehicle_param_id === vehicleParamId)
+      resolve(cars)
+    }, 100)
   })
 }
 
@@ -83,7 +124,15 @@ export function deleteCar(id) {
 
 export function saveCar(car) {
   return new Promise((resolve) => {
-    setTimeout(() => {
+    setTimeout(async () => {
+      if (car.vehicle_param_id) {
+        const param = await getVehicleParamById(car.vehicle_param_id)
+        if (param) {
+          car.brand = param.brand
+          car.model = param.model
+          car.image = param.image
+        }
+      }
       if (car.id) {
         const idx = allCars.findIndex((c) => c.id === car.id)
         if (idx > -1) Object.assign(allCars[idx], car)

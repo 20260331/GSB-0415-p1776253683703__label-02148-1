@@ -14,6 +14,8 @@ const brandImageMap = {
 
 const defaultVehicleImage = 'https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=320&h=200&fit=crop'
 
+const vehicleParamCallbacks = []
+
 const vehicleParams = [
   {
     id: 1,
@@ -173,6 +175,7 @@ export function saveVehicleParam(param) {
         param.id = vehicleParams.length + 1
         vehicleParams.unshift(param)
       }
+      notifyVehicleParamChange(param)
       resolve({ success: true })
     }, 300)
   })
@@ -186,6 +189,44 @@ export function deleteVehicleParam(id) {
       resolve({ success: true })
     }, 300)
   })
+}
+
+export function getVehicleParamById(id) {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      const param = vehicleParams.find((v) => v.id === id)
+      resolve(param || null)
+    }, 100)
+  })
+}
+
+export function getVehicleParamByBrandAndModel(brand, model) {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      const param = vehicleParams.find((v) => v.brand === brand && v.model === model)
+      resolve(param || null)
+    }, 100)
+  })
+}
+
+export function getAllVehicleParams() {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      resolve([...vehicleParams])
+    }, 100)
+  })
+}
+
+export function onVehicleParamChange(callback) {
+  vehicleParamCallbacks.push(callback)
+  return () => {
+    const idx = vehicleParamCallbacks.indexOf(callback)
+    if (idx > -1) vehicleParamCallbacks.splice(idx, 1)
+  }
+}
+
+function notifyVehicleParamChange(param) {
+  vehicleParamCallbacks.forEach((cb) => cb(param))
 }
 
 export const categories = ['轿车', 'SUV', '跑车', 'MPV', '皮卡']
