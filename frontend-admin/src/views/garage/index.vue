@@ -139,6 +139,14 @@
           </div>
         </el-form-item>
 
+        <el-form-item label="选择车型">
+          <div style="display: flex; gap: 8px">
+            <el-select v-model="form.vehicle_param_id" placeholder="选择已有车型（自动带出参数）" style="flex: 1" @change="handleVehicleParamSelect" clearable>
+              <el-option v-for="p in vehicleParams" :key="p.id" :label="`${p.brand} ${p.model}`" :value="p.id" />
+            </el-select>
+            <el-button type="primary" @click="openAddVehicleParamDialog">+ 补录新车型</el-button>
+          </div>
+        </el-form-item>
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="品牌" prop="brand">
@@ -199,6 +207,57 @@
         <el-button type="primary" :loading="submitLoading" @click="handleSubmit">确定</el-button>
       </template>
     </el-dialog>
+
+    <!-- 补录新车型弹窗 -->
+    <el-dialog v-model="addVehicleParamVisible" title="补录新车型" width="600px" destroy-on-close>
+      <el-form ref="vehicleParamFormRef" :model="vehicleParamForm" :rules="vehicleParamRules" label-width="100px">
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="品牌" prop="brand">
+              <el-select v-model="vehicleParamForm.brand" placeholder="选择品牌" style="width: 100%">
+                <el-option v-for="b in brands" :key="b" :label="b" :value="b" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="车型" prop="model">
+              <el-input v-model="vehicleParamForm.model" placeholder="输入车型名称" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item label="车型图片" prop="image">
+          <el-input v-model="vehicleParamForm.image" placeholder="输入图片URL" />
+        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="类型" prop="category">
+              <el-select v-model="vehicleParamForm.category" placeholder="选择车型类型" style="width: 100%">
+                <el-option label="轿车" value="轿车" />
+                <el-option label="SUV" value="SUV" />
+                <el-option label="跑车" value="跑车" />
+                <el-option label="MPV" value="MPV" />
+                <el-option label="皮卡" value="皮卡" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="指导价(万)" prop="price">
+              <el-input v-model="vehicleParamForm.price" placeholder="例如：99.80万" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item label="变速箱">
+          <el-input v-model="vehicleParamForm.transmission" placeholder="例如：8挡手自一体" />
+        </el-form-item>
+        <el-form-item label="驱动方式">
+          <el-input v-model="vehicleParamForm.drivetrain" placeholder="例如：四驱/后驱" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="addVehicleParamVisible = false">取消</el-button>
+        <el-button type="primary" :loading="addParamLoading" @click="handleAddVehicleParam">保存并关联</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -206,21 +265,41 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, Plus, Picture, EditPen, Delete } from '@element-plus/icons-vue'
-import { getCarList, deleteCar, saveCar, brands, statuses, colors } from '@/api/garage'
+import { getCarList, deleteCar, saveCar, brands, statuses, colors, get_all_vehicle_params } from '@/api/garage'
 
 const loading = ref(false)
+const vehicleParams = ref([])
 const submitLoading = ref(false)
 const dialogVisible = ref(false)
 const isEdit = ref(false)
 const formRef = ref(null)
 const garageImageInput = ref(null)
 const tableData = ref([])
+const addVehicleParamVisible = ref(false)
+const addParamLoading = ref(false)
+const vehicleParamFormRef = ref(null)
+const vehicleParamForm = reactive({
+  brand: '',
+  model: '',
+  image: '',
+  category: '',
+  price: '',
+  transmission: '',
+  drivetrain: '',
+})
+const vehicleParamRules = {
+  brand: [{ required: true, message: '请选择品牌', trigger: 'change' }],
+  model: [{ required: true, message: '请输入车型名称', trigger: 'blur' }],
+  category: [{ required: true, message: '请选择车型类型', trigger: 'change' }],
+  price: [{ required: true, message: '请输入指导价', trigger: 'blur' }],
+}
 
 const searchForm = reactive({ keyword: '', brand: '', status: '' })
 const pagination = reactive({ page: 1, pageSize: 10, total: 0 })
 
 const form = reactive({
   id: null,
+  vehicle_param_id: null,
   brand: '',
   model: '',
   year: 2024,
@@ -279,7 +358,7 @@ function openDialog(row) {
     Object.assign(form, { ...row })
   } else {
     Object.assign(form, {
-      id: null, brand: '', model: '', year: 2024, color: '',
+      id: null, vehicle_param_id: null, brand: '', model: '', year: 2024, color: '',
       price: 0, mileage: 0, status: '在库', master: '', image: '',
     })
   }
@@ -335,7 +414,68 @@ function handleGarageImage(e) {
   e.target.value = ''
 }
 
-onMounted(() => fetchData())
+async function handleVehicleParamSelect(param_id) {
+  if (!param_id) return
+  const { get_vehicle_param_by_id } = await import('@/api/garage')
+  const param = await get_vehicle_param_by_id(param_id)
+  if (param) {
+    form.brand = param.brand
+    form.model = param.model
+    form.price = parseFloat(param.price)
+    form.image = param.image
+  }
+}
+
+async function loadVehicleParams() {
+  vehicleParams.value = await get_all_vehicle_params()
+}
+
+function openAddVehicleParamDialog() {
+  // 预填充当前表单已输入的品牌和车型
+  vehicleParamForm.brand = form.brand
+  vehicleParamForm.model = form.model
+  vehicleParamForm.image = form.image
+  addVehicleParamVisible.value = true
+}
+
+async function handleAddVehicleParam() {
+  const valid = await vehicleParamFormRef.value.validate().catch(() => false)
+  if (!valid) return
+
+  addParamLoading.value = true
+  try {
+    const { saveVehicleParam } = await import('@/api/vehicle')
+    const res = await saveVehicleParam({
+      ...vehicleParamForm,
+      engine: { type: '', power: '', torque: '', displacement: '' },
+      dimensions: { length: 0, width: 0, height: 0, wheelbase: 0 },
+      weight: 0,
+      fuelConsumption: '',
+      acceleration: '',
+      topSpeed: '',
+    })
+    // 重新加载车型列表
+    await loadVehicleParams()
+    // 自动关联新添加的车型
+    form.vehicle_param_id = res.id || vehicleParams.value[vehicleParams.value.length - 1]?.id
+    await handleVehicleParamSelect(form.vehicle_param_id)
+    ElMessage.success('新车型补录成功，已自动关联到当前车辆')
+    addVehicleParamVisible.value = false
+    // 重置新车型表单
+    Object.assign(vehicleParamForm, {
+      brand: '', model: '', image: '', category: '', price: '', transmission: '', drivetrain: '',
+    })
+  } catch (e) {
+    ElMessage.error('补录失败，请重试')
+  } finally {
+    addParamLoading.value = false
+  }
+}
+
+onMounted(() => {
+  fetchData()
+  loadVehicleParams()
+})
 </script>
 
 <style lang="scss" scoped>

@@ -165,10 +165,15 @@ export function getVehicleParams({ keyword = '', category = '', brand = '' } = {
 
 export function saveVehicleParam(param) {
   return new Promise((resolve) => {
-    setTimeout(() => {
+    setTimeout(async () => {
       if (param.id) {
         const idx = vehicleParams.findIndex((v) => v.id === param.id)
-        if (idx > -1) Object.assign(vehicleParams[idx], param)
+        if (idx > -1) {
+          Object.assign(vehicleParams[idx], param)
+          // 同步更新关联车辆信息
+          const { sync_vehicle_param_changes } = require('./garage')
+          await sync_vehicle_param_changes(vehicleParams[idx])
+        }
       } else {
         param.id = vehicleParams.length + 1
         vehicleParams.unshift(param)
